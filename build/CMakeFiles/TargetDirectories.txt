@@ -1,0 +1,3 @@
+/Users/tianyunxiang/aiinfra/cppinfer/build/CMakeFiles/cppinfer.dir
+/Users/tianyunxiang/aiinfra/cppinfer/build/CMakeFiles/edit_cache.dir
+/Users/tianyunxiang/aiinfra/cppinfer/build/CMakeFiles/rebuild_cache.dir
