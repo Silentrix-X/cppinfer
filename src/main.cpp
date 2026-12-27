@@ -1,5 +1,6 @@
 #include <nlohmann/json.hpp>
 #include <cppinfer/common/log.hpp>
+#include <cppinfer/core/config.hpp>
 #include<string>
 #include<iostream>
 using namespace std;
@@ -18,5 +19,27 @@ int main() {
     cppinfer::common::log_info("hello cppinfer");
     cppinfer::common::log_warn("warn test");
     cppinfer::common::log_error("error test");
+
+    using namespace cppinfer;
+
+
+    try {
+        core::ModelConfig cfg = core::load_model_config("./model/Qwen2.5-0.5B-Instruct");
+
+        std::cout << "hidden_size: " << cfg.hidden_size << "\n";
+        std::cout << "intermediate_size: " << cfg.intermediate_size << "\n";
+        std::cout << "num_hidden_layers: " << cfg.num_hidden_layers << "\n";
+        std::cout << "num_attention_heads: " << cfg.num_attention_heads << "\n";
+        std::cout << "num_key_value_heads: " << cfg.num_key_value_heads << "\n";
+        std::cout << "vocab_size: " << cfg.vocab_size << "\n";
+        std::cout << "max_position_embeddings: " << cfg.max_position_embeddings << "\n";
+        std::cout << "rms_norm_eps: " << cfg.rms_norm_eps << "\n";
+        std::cout << "rope_theta: " << cfg.rope_theta << "\n";
+        std::cout << "tie_word_embeddings: " << (cfg.tie_word_embeddings ? "true" : "false") << "\n";
+        return 0;
+    } catch (const std::exception& e) {
+        common::log_error(std::string("failed to load config: ") + e.what());
+        return 1;
+    }
     return 0;
 }

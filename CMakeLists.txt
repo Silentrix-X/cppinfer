@@ -16,7 +16,7 @@ include_directories(
 add_executable(cppinfer
     src/main.cpp
     # 后续加：
-    # src/core/config.cpp
+    src/core/config.cpp
 )
 
 # 打开常用警告
