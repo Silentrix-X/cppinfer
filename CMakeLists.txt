@@ -13,11 +13,10 @@ include_directories(
 )
 
 # 可执行文件
-add_executable(cppinfer
-    src/main.cpp
-    # 后续加：
-    src/core/config.cpp
+file(GLOB_RECURSE CPPINFER_SOURCES CONFIGURE_DEPENDS
+    src/*.cpp
 )
+add_executable(cppinfer ${CPPINFER_SOURCES})
 
 # 打开常用警告
 target_compile_options(cppinfer PRIVATE

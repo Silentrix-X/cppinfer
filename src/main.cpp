@@ -1,6 +1,7 @@
 #include <nlohmann/json.hpp>
 #include <cppinfer/common/log.hpp>
 #include <cppinfer/core/config.hpp>
+#include <cppinfer/core/tensor.hpp>
 #include<string>
 #include<iostream>
 using namespace std;
@@ -15,7 +16,23 @@ int main() {
     cout<< j.dump()<<endl;
     json j2 = json::parse(R"({"key":"hello"})");
     cout<<j2["key"]<<endl;
+    cout<<"--------------"<<endl;
 
+    cppinfer::core::Tensor t({2, 3});
+
+    t({0, 0}) = 10;
+    t({0, 1}) = 20;
+    t({0, 2}) = 30;
+
+    t({1, 0}) = 40;
+    t({1, 1}) = 50;
+    t({1, 2}) = 60;
+
+    std::cout << t({1, 2}) << std::endl;
+
+    t.print_info();
+    cout<<"--------------"<<endl;   
+    
     cppinfer::common::log_info("hello cppinfer");
     cppinfer::common::log_warn("warn test");
     cppinfer::common::log_error("error test");
