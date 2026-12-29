@@ -73,6 +73,14 @@ Tensor::IndexProxy::~IndexProxy(){
 }
 
 Tensor::IndexProxy Tensor::IndexProxy::operator[](size_t index){
+    if(indices.size() >= tensor->shape.size()){
+        throw std::invalid_argument("Too many indices");
+    }
+
+    if(index >= static_cast<size_t>(tensor->shape[indices.size()])){
+        throw std::out_of_range("Tensor index out of range");
+    } 
+
     std::vector<size_t> new_indices = indices;
     new_indices.push_back(index);
 

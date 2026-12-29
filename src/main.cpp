@@ -18,13 +18,13 @@ int main() {
     cout<<j2["key"]<<endl;
     cout<<"--------------"<<endl;
 
-    cppinfer::core::Tensor t({2, 3, 4});
+    cppinfer::core::Tensor t({2, 3});
 
-    t[1][2][3] = 10.0f;
+    t[1][2] = 10.0f;  // 正常
 
-    float value = t[1][2][3];
-
-    std::cout << value << std::endl;
+    // t[2][0];          // 第一维越界
+    // t[1][3];          // 第二维越界
+    // t[1][2][0];       // 索引层数过多
 
     t.print_info();
     cout<<"--------------"<<endl;   
