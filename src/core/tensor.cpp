@@ -47,42 +47,54 @@ void Tensor::print_info() const{
     std::cout << "Data size: "<< data.size() << std::endl;
 }
 
-float& Tensor::operator()(const std::vector<int>& indices){
-    if(indices.size() != shape.size()){
-        throw std::invalid_argument("Tensor dimension mismatch");
-    }
-    
-    size_t offset = 0;
-
-    for(size_t i = 0; i < indices.size(); i++){
-        if(indices[i]<0 || indices[i]>=shape[i]){
-            throw std::out_of_range("Tensor index out of range");
-        }
-
-        offset += static_cast<size_t>(indices[i]) * strides[i];
-    }
-
-    return data[offset];
+Tensor::IndexProxy Tensor::operator[](size_t index){
+    return Tensor::IndexProxy(this, {index});
 }
 
-const float& Tensor::operator()(const std::vector<int>& indices) const{
+size_t Tensor::calculate_offset(const std::vector<size_t>& indices) const{
     if(indices.size() != shape.size()){
-        throw std::invalid_argument("Tensor dimension mismatch");
+        throw std::invalid_argument("Incorrect number of indices");
     }
-    
+
     size_t offset = 0;
-
     for(size_t i = 0; i < indices.size(); i++){
-        if(indices[i]<0 || indices[i]>=shape[i]){
-            throw std::out_of_range("Tensor index out of range");
-        }
-
-        offset += static_cast<size_t>(indices[i]) * strides[i];
+        offset += indices[i] * strides[i];
     }
-
-    return data[offset];
+    return offset;
 }
 
+Tensor::IndexProxy::IndexProxy(Tensor* tensor, std::vector<size_t> indices):
+    tensor(tensor), indices(indices){
+    
+}
 
+Tensor::IndexProxy::~IndexProxy(){
+    
+}
+
+Tensor::IndexProxy Tensor::IndexProxy::operator[](size_t index){
+    std::vector<size_t> new_indices = indices;
+    new_indices.push_back(index);
+
+    return Tensor::IndexProxy(tensor, new_indices);
+}
+
+Tensor::IndexProxy& Tensor::IndexProxy::operator=(float value){
+    if(indices.size()!=tensor->shape.size()){
+        throw std::invalid_argument("Incomplete tensor indexing");
+    }
+    size_t offset = tensor->calculate_offset(indices);
+    tensor->data[offset] = value;
+    return *this;
+}
+
+Tensor::IndexProxy::operator float&() {
+    if(indices.size()!=tensor->shape.size()){
+        throw std::invalid_argument("Incomplete tensor indexing");
+    }
+
+    size_t offset = tensor->calculate_offset(indices);
+    return tensor->data[offset];
+}
 
 }

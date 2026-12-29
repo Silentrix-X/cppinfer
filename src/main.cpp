@@ -18,21 +18,17 @@ int main() {
     cout<<j2["key"]<<endl;
     cout<<"--------------"<<endl;
 
-    cppinfer::core::Tensor t({2, 3});
+    cppinfer::core::Tensor t({2, 3, 4});
 
-    t({0, 0}) = 10;
-    t({0, 1}) = 20;
-    t({0, 2}) = 30;
+    t[1][2][3] = 10.0f;
 
-    t({1, 0}) = 40;
-    t({1, 1}) = 50;
-    t({1, 2}) = 60;
+    float value = t[1][2][3];
 
-    std::cout << t({1, 2}) << std::endl;
+    std::cout << value << std::endl;
 
     t.print_info();
     cout<<"--------------"<<endl;   
-    
+
     cppinfer::common::log_info("hello cppinfer");
     cppinfer::common::log_warn("warn test");
     cppinfer::common::log_error("error test");

@@ -11,7 +11,24 @@ private:
     size_t numel;
     std::vector<int> strides;
 
+    // 传入数组计算访问一维数据的哪个元素
+    size_t calculate_offset(const std::vector<size_t>& indices) const;
 public:
+
+    class IndexProxy {
+    private:
+        Tensor* tensor;
+        std::vector<size_t> indices;
+    public:
+        IndexProxy(Tensor* tensor, std::vector<size_t> indices);
+        ~IndexProxy();
+        IndexProxy operator[](size_t index);
+        IndexProxy& operator=(float value);
+        operator float&(); //类型转换运算符重载
+    };
+
+public:
+
     Tensor(const std::vector<int>& shape);
     ~Tensor();
 
@@ -27,10 +44,7 @@ public:
     // 打印Tensor信息
     void print_info() const;
 
-    // 重载() 支持t({1,2})这种方式获取元素
-    float& operator()(const std::vector<int>& indices);
-    const float& operator()(const std::vector<int>& indices) const;
-
+    IndexProxy operator[](size_t index);
 };
 
 
