@@ -48,7 +48,17 @@ void Tensor::print_info() const{
 }
 
 Tensor::IndexProxy Tensor::operator[](size_t index){
+    if (index >= static_cast<size_t>(shape[0])) {
+        throw std::out_of_range("Tensor index out of range");
+    }
     return Tensor::IndexProxy(this, {index});
+}
+
+Tensor::ConstIndexProxy Tensor::operator[](size_t index) const{
+    if (index >= static_cast<size_t>(shape[0])) {
+        throw std::out_of_range("Tensor index out of range");
+    }
+    return Tensor::ConstIndexProxy(this, {index});
 }
 
 size_t Tensor::calculate_offset(const std::vector<size_t>& indices) const{
@@ -88,16 +98,51 @@ Tensor::IndexProxy Tensor::IndexProxy::operator[](size_t index){
 }
 
 Tensor::IndexProxy& Tensor::IndexProxy::operator=(float value){
-    if(indices.size()!=tensor->shape.size()){
+    if(indices.size() != tensor->shape.size()){
         throw std::invalid_argument("Incomplete tensor indexing");
     }
+
     size_t offset = tensor->calculate_offset(indices);
     tensor->data[offset] = value;
+
     return *this;
 }
 
 Tensor::IndexProxy::operator float&() {
-    if(indices.size()!=tensor->shape.size()){
+    if(indices.size() != tensor->shape.size()){
+        throw std::invalid_argument("Incomplete tensor indexing");
+    }
+
+    size_t offset = tensor->calculate_offset(indices);
+    return tensor->data[offset];
+}
+
+Tensor::ConstIndexProxy::ConstIndexProxy(const Tensor* tensor,const std::vector<size_t> indices):
+    tensor(tensor), indices(indices){
+    
+}
+
+Tensor::ConstIndexProxy::~ConstIndexProxy(){
+    
+}
+
+Tensor::ConstIndexProxy Tensor::ConstIndexProxy::operator[](size_t index){
+    if(indices.size() >= tensor->shape.size()){
+        throw std::invalid_argument("Too many indices");
+    }
+
+    if(index >= static_cast<size_t>(tensor->shape[indices.size()])){
+        throw std::out_of_range("Tensor index out of range");
+    } 
+
+    std::vector<size_t> new_indices = indices;
+    new_indices.push_back(index);
+
+    return Tensor::ConstIndexProxy(tensor, new_indices);
+}
+
+Tensor::ConstIndexProxy::operator const float&() const{
+    if(indices.size() != tensor->shape.size()){
         throw std::invalid_argument("Incomplete tensor indexing");
     }
 

@@ -27,6 +27,17 @@ public:
         operator float&(); //类型转换运算符重载
     };
 
+    class ConstIndexProxy {
+    private:
+        const Tensor* tensor;
+        std::vector<size_t> indices;
+    public:
+        ConstIndexProxy(const Tensor* tensor, const std::vector<size_t> indices);
+        ~ConstIndexProxy();
+        ConstIndexProxy operator[](size_t index);
+        operator const float&() const;
+    };
+
 public:
 
     Tensor(const std::vector<int>& shape);
@@ -45,6 +56,7 @@ public:
     void print_info() const;
 
     IndexProxy operator[](size_t index);
+    ConstIndexProxy operator[](size_t index) const;
 };
 
 

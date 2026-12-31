@@ -26,7 +26,13 @@ int main() {
     // t[1][3];          // 第二维越界
     // t[1][2][0];       // 索引层数过多
 
-    t.print_info();
+    cppinfer::core::Tensor t1({2, 3});
+    t1[0];  // 返回 IndexProxy
+
+    const cppinfer::core::Tensor& ct = t1;
+    ct[0]; // 返回 ConstIndexProxy
+
+    ct.print_info();
     cout<<"--------------"<<endl;   
 
     cppinfer::common::log_info("hello cppinfer");
