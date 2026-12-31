@@ -20,20 +20,13 @@ int main() {
 
     cppinfer::core::Tensor t({2, 3});
 
-    t[1][2] = 10.0f;  // 正常
+    t.fill_(5.0f);
+    t.print_info();
 
-    // t[2][0];          // 第一维越界
-    // t[1][3];          // 第二维越界
-    // t[1][2][0];       // 索引层数过多
-
-    cppinfer::core::Tensor t1({2, 3});
-    t1[0];  // 返回 IndexProxy
-
-    const cppinfer::core::Tensor& ct = t1;
-    ct[0]; // 返回 ConstIndexProxy
-
-    ct.print_info();
-    cout<<"--------------"<<endl;   
+    for (size_t i = 0; i < t.get_numel(); i++) {
+        std::cout << t.data_ptr()[i] << " ";
+    }
+    cout<<"\n--------------"<<endl;   
 
     cppinfer::common::log_info("hello cppinfer");
     cppinfer::common::log_warn("warn test");

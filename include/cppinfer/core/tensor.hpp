@@ -9,7 +9,7 @@ private:
     std::vector<float> data;
     std::vector<int> shape;
     size_t numel;
-    std::vector<int> strides;
+    std::vector<size_t> strides;
 
     // 传入数组计算访问一维数据的哪个元素
     size_t calculate_offset(const std::vector<size_t>& indices) const;
@@ -50,7 +50,13 @@ public:
     const std::vector<int>& get_shape() const;
 
     // 获取 strides 
-    const std::vector<int>& get_strides() const;
+    const std::vector<size_t>& get_strides() const;
+
+    // 获取 data_ptr 
+    float* data_ptr();
+    const float* data_ptr() const;
+
+    void fill_(float value);
 
     // 打印Tensor信息
     void print_info() const;

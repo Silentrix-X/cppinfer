@@ -1,6 +1,7 @@
 #include "cppinfer/core/tensor.hpp"
 #include <vector>
 #include <iostream>
+#include <algorithm>
 
 namespace cppinfer::core {
 
@@ -8,7 +9,7 @@ Tensor::Tensor(const std::vector<int>& shape) : shape(shape), numel(1){
 
     strides.resize(shape.size(), 1);
 
-    for(int i = static_cast<int>(shape.size() - 1); i >= 0; i--){
+    for(int i = static_cast<int>(shape.size()) - 1; i >= 0; i--){
         if(shape[i] <= 0){
             throw std::invalid_argument("Invalid tensor dimension");
         }
@@ -33,8 +34,19 @@ const std::vector<int>& Tensor::get_shape() const{
     return shape;
 }
 
-const std::vector<int>& Tensor::get_strides() const{
+const std::vector<size_t>& Tensor::get_strides() const{
     return strides;
+}
+
+float* Tensor::data_ptr(){
+    return data.data();
+}
+const float* Tensor::data_ptr() const{
+    return data.data();
+}
+
+void Tensor::fill_(float value){
+    std::fill(data.begin(), data.end(), value);
 }
 
 void Tensor::print_info() const{
