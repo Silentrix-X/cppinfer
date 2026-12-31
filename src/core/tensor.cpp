@@ -2,10 +2,59 @@
 #include <vector>
 #include <iostream>
 #include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <stdexcept>
 
 namespace cppinfer::core {
 
-Tensor::Tensor(const std::vector<int>& shape) : shape(shape), numel(1){
+size_t dtype_size(DType dtype){
+    size_t res = 0;
+    switch (dtype)
+    {
+    case DType::F32:
+        res = 4;
+        break;
+    case DType::F16:
+        res = 2;
+        break;
+    case DType::BF16:
+        res = 2;
+        break;
+    default:
+        throw std::invalid_argument("Unsupported DType");
+    }
+    return res;
+}
+
+uint16_t float_to_bf16(float value) {
+    uint32_t bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+
+    // NaN 特殊处理
+    if ((bits & 0x7F800000) == 0x7F800000 &&
+        (bits & 0x007FFFFF) != 0) {
+        return static_cast<uint16_t>((bits >> 16) | 0x0040);
+    }
+
+    // Round to Nearest Even
+    uint32_t rounding_bias = 0x7FFF + ((bits >> 16) & 1);
+    bits += rounding_bias;
+
+    return static_cast<uint16_t>(bits >> 16);
+}
+
+float bf16_to_float(uint16_t value) {
+    uint32_t bits = static_cast<uint32_t>(value) << 16;
+
+    float result;
+    std::memcpy(&result, &bits, sizeof(result));
+
+    return result;
+}
+
+Tensor::Tensor(const std::vector<int>& shape, DType dtype) 
+    : shape(shape), numel(1) , dtype(dtype){
 
     strides.resize(shape.size(), 1);
 
@@ -18,8 +67,9 @@ Tensor::Tensor(const std::vector<int>& shape) : shape(shape), numel(1){
 
         numel *= static_cast<size_t>(shape[i]);
     }
-    
-    data.resize(numel,0.0f);
+
+    size_t data_size = numel * dtype_size(dtype);
+    data.resize(data_size, 0);
 }
 
 Tensor::~Tensor(){
@@ -38,15 +88,53 @@ const std::vector<size_t>& Tensor::get_strides() const{
     return strides;
 }
 
-float* Tensor::data_ptr(){
+DType Tensor::get_dtype() const {
+    return dtype;
+}
+
+size_t Tensor::get_data_size() const {
+    return data.size();
+}
+
+void* Tensor::data_ptr(){
     return data.data();
 }
-const float* Tensor::data_ptr() const{
+const void* Tensor::data_ptr() const{
     return data.data();
 }
 
 void Tensor::fill_(float value){
-    std::fill(data.begin(), data.end(), value);
+    switch (dtype) {
+        case DType::F32: {
+            for (size_t i = 0; i < numel; ++i) {
+                std::memcpy(
+                    data.data() + i * sizeof(float),
+                    &value,
+                    sizeof(float)
+                );
+            }
+            break;
+        }
+
+        case DType::BF16: {
+            uint16_t bf16_value = float_to_bf16(value);
+
+            for (size_t i = 0; i < numel; ++i) {
+                std::memcpy(
+                    data.data() + i * sizeof(uint16_t),
+                    &bf16_value,
+                    sizeof(uint16_t)
+                );
+            }
+            break;
+        }
+
+        case DType::F16:
+            throw std::runtime_error("F16 fill is not implemented yet");
+
+        default:
+            throw std::invalid_argument("Unsupported DType");
+    }
 }
 
 void Tensor::print_info() const{
@@ -60,6 +148,10 @@ void Tensor::print_info() const{
 }
 
 Tensor::IndexProxy Tensor::operator[](size_t index){
+    if (shape.empty()) {
+        throw std::out_of_range("Cannot index a scalar tensor");
+    }
+
     if (index >= static_cast<size_t>(shape[0])) {
         throw std::out_of_range("Tensor index out of range");
     }
@@ -67,6 +159,10 @@ Tensor::IndexProxy Tensor::operator[](size_t index){
 }
 
 Tensor::ConstIndexProxy Tensor::operator[](size_t index) const{
+    if (shape.empty()) {
+        throw std::out_of_range("Cannot index a scalar tensor");
+    }
+
     if (index >= static_cast<size_t>(shape[0])) {
         throw std::out_of_range("Tensor index out of range");
     }
@@ -90,10 +186,6 @@ Tensor::IndexProxy::IndexProxy(Tensor* tensor, std::vector<size_t> indices):
     
 }
 
-Tensor::IndexProxy::~IndexProxy(){
-    
-}
-
 Tensor::IndexProxy Tensor::IndexProxy::operator[](size_t index){
     if(indices.size() >= tensor->shape.size()){
         throw std::invalid_argument("Too many indices");
@@ -110,31 +202,67 @@ Tensor::IndexProxy Tensor::IndexProxy::operator[](size_t index){
 }
 
 Tensor::IndexProxy& Tensor::IndexProxy::operator=(float value){
-    if(indices.size() != tensor->shape.size()){
-        throw std::invalid_argument("Incomplete tensor indexing");
-    }
+size_t offset = tensor->calculate_offset(indices);
+    size_t byte_offset = offset * dtype_size(tensor->dtype);
 
-    size_t offset = tensor->calculate_offset(indices);
-    tensor->data[offset] = value;
+    switch (tensor->dtype) {
+        case DType::F32: {
+            std::memcpy(
+                tensor->data.data() + byte_offset,
+                &value,
+                sizeof(float)
+            );
+            break;
+        }
+
+        case DType::BF16: {
+            uint16_t bf16_value = float_to_bf16(value);
+
+            std::memcpy(
+                tensor->data.data() + byte_offset,
+                &bf16_value,
+                sizeof(uint16_t)
+            );
+            break;
+        }
+
+        case DType::F16:
+            throw std::runtime_error("F16 write is not implemented yet");
+
+        default:
+            throw std::invalid_argument("Unsupported DType");
+    }
 
     return *this;
 }
 
-Tensor::IndexProxy::operator float&() {
-    if(indices.size() != tensor->shape.size()){
-        throw std::invalid_argument("Incomplete tensor indexing");
-    }
-
+Tensor::IndexProxy::operator float() const {
     size_t offset = tensor->calculate_offset(indices);
-    return tensor->data[offset];
+    size_t byte_offset = offset * dtype_size(tensor->dtype);
+
+    switch (tensor->dtype) {
+        case DType::F32: {
+            float value;
+            std::memcpy(&value, tensor->data.data() + byte_offset, sizeof(float));
+            return value;
+        }
+
+        case DType::BF16: {
+            uint16_t value;
+            std::memcpy(&value, tensor->data.data() + byte_offset, sizeof(uint16_t));
+            return bf16_to_float(value);
+        }
+
+        case DType::F16:
+            throw std::runtime_error("F16 read is not implemented yet");
+
+        default:
+            throw std::invalid_argument("Unsupported DType");
+    }
 }
 
 Tensor::ConstIndexProxy::ConstIndexProxy(const Tensor* tensor,const std::vector<size_t> indices):
     tensor(tensor), indices(indices){
-    
-}
-
-Tensor::ConstIndexProxy::~ConstIndexProxy(){
     
 }
 
@@ -153,13 +281,29 @@ Tensor::ConstIndexProxy Tensor::ConstIndexProxy::operator[](size_t index){
     return Tensor::ConstIndexProxy(tensor, new_indices);
 }
 
-Tensor::ConstIndexProxy::operator const float&() const{
-    if(indices.size() != tensor->shape.size()){
-        throw std::invalid_argument("Incomplete tensor indexing");
-    }
-
+Tensor::ConstIndexProxy::operator float() const{
     size_t offset = tensor->calculate_offset(indices);
-    return tensor->data[offset];
+    size_t byte_offset = offset * dtype_size(tensor->dtype);
+
+    switch (tensor->dtype) {
+        case DType::F32: {
+            float value;
+            std::memcpy(&value, tensor->data.data() + byte_offset, sizeof(float));
+            return value;
+        }
+
+        case DType::BF16: {
+            uint16_t value;
+            std::memcpy(&value, tensor->data.data() + byte_offset, sizeof(uint16_t));
+            return bf16_to_float(value);
+        }
+
+        case DType::F16:
+            throw std::runtime_error("F16 read is not implemented yet");
+
+        default:
+            throw std::invalid_argument("Unsupported DType");
+    }
 }
 
 }
