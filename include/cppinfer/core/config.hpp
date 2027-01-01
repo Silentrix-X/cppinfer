@@ -13,6 +13,7 @@ struct ModelConfig {
     int64_t num_key_value_heads = 0;
     int64_t vocab_size = 0;
     int64_t max_position_embeddings = 0;
+    size_t head_dim;
     double rms_norm_eps = 0.0;
     double rope_theta = 0.0;
     bool tie_word_embeddings = false;

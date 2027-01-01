@@ -91,6 +91,10 @@ ModelConfig load_model_config(const std::string& model_dir){
     cfg.num_hidden_layers = require_int(j, "num_hidden_layers");
     cfg.num_attention_heads = require_int(j, "num_attention_heads");
     cfg.num_key_value_heads = require_int(j, "num_key_value_heads");
+    if (cfg.num_attention_heads == 0 || cfg.hidden_size % cfg.num_attention_heads != 0) {
+        throw std::runtime_error("invalid attention head configuration");
+    }
+    cfg.head_dim = cfg.hidden_size / cfg.num_attention_heads;
     cfg.vocab_size = require_int(j, "vocab_size");
     cfg.max_position_embeddings = require_int(j, "max_position_embeddings");
     cfg.rms_norm_eps = require_number(j, "rms_norm_eps");
