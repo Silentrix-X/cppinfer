@@ -17,26 +17,41 @@ from tokenizers import Tokenizer
 #     print("Text:   ", text)
 #     print("IDs:    ", ids)
 #     print("Decoded:", decoded)
-import json
+# import json
 
-with open("../model/Qwen2.5-0.5B-Instruct//tokenizer.json", "r") as f:
-    tokenizer = json.load(f)
+# with open("../model/Qwen2.5-0.5B-Instruct//tokenizer.json", "r") as f:
+#     tokenizer = json.load(f)
 
-merges = tokenizer["model"]["merges"]
+# merges = tokenizer["model"]["merges"]
 
-print("Merge count:", len(merges))
+# print("Merge count:", len(merges))
 
-for i, merge in enumerate(merges[:10]):
-    print(i, repr(merge))
+# for i, merge in enumerate(merges[:10]):
+#     print(i, repr(merge))
 
-from collections import Counter
+# from collections import Counter
 
-counts = Counter(
-    len(merge.split(" "))
-    for merge in merges
+# counts = Counter(
+#     len(merge.split(" "))
+#     for merge in merges
+# )
+
+# print(counts)
+
+from transformers import AutoTokenizer
+
+tokenizer = AutoTokenizer.from_pretrained(
+    "../model/Qwen2.5-0.5B-Instruct",
+    trust_remote_code=True
 )
 
-print(counts)
+text = "你好，你是谁？"
+print(tokenizer.encode(text, add_special_tokens=False))
+text = "你好，<|im_start|>user<|im_end|>"
+
+ids = tokenizer.encode(text, add_special_tokens=False)
+
+print(ids)
 '''
 ==================================================
 Text:    Hello world!

@@ -12,71 +12,115 @@
 using namespace std;
 using namespace cppinfer::core;
 using json = nlohmann::json;
+std::string MODEL_DIR = "./model/Qwen2.5-0.5B-Instruct/";
 
 int main() {
-    UErrorCode status = U_ZERO_ERROR;
-    UParseError parse_error{};
+    Tokenizer tokenizer(MODEL_DIR);
 
-    const char* regex =
-        R"((?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+)";
-
-    auto pattern = icu::RegexPattern::compile(
-        icu::UnicodeString::fromUTF8(regex),
-        0,
-        parse_error,
-        status
+    auto parts = tokenizer.pre_tokenize(
+        "Hello world! 你好，世界！"
     );
 
-    if (U_FAILURE(status) || pattern == nullptr) {
-        std::cerr << "Regex compile failed: "
-                  << u_errorName(status) << '\n';
-        return 1;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        std::cout << "Part " << i
+                << ": [" << parts[i] << "]\n";
+    }
+    std::string text1 = "\xC3\xA9";       // é，单个码点
+    std::string text2 = "e\xCC\x81";      // e + 组合重音符
+
+    std::string result1 = tokenizer.normalize(text1);
+    std::string result2 = tokenizer.normalize(text2);
+
+    std::cout << "Original 1: " << text1 << '\n';
+    std::cout << "Original 2: " << text2 << '\n';
+
+    std::cout << "Normalized 1: " << result1 << '\n';
+    std::cout << "Normalized 2: " << result2 << '\n';
+
+    std::cout << "Equal: "
+            << (result1 == result2 ? "true" : "false")
+            << '\n';
+
+    auto tokens = tokenizer.encode_piece("Hello");
+
+    std::cout << "===== Hello =====\n";
+
+    for (const auto& token : tokens) {
+        std::cout << "[" << token << "] "
+                << tokenizer.token_to_id(token) << '\n';
     }
 
-    icu::UnicodeString input =
-        icu::UnicodeString::fromUTF8("Hello world! 你好，世界！");
+    auto tokens2 = tokenizer.encode_piece(" world");
 
-    auto matcher = pattern->matcher(input, status);
+    std::cout << "===== world =====\n";
 
-    if (U_FAILURE(status) || matcher == nullptr) {
-        std::cerr << "Matcher creation failed: "
-                  << u_errorName(status) << '\n';
-        delete pattern;
-        return 1;
+    for (const auto& token : tokens2) {
+        std::cout << "[" << token << "] "
+                << tokenizer.token_to_id(token) << '\n';
     }
 
-    int count = 0;
+    std::vector<std::string> texts = {
+        "Hello world!",
+        "I love programming.",
+        "你好，世界！",
+        "Hello, 你好!"
+    };
 
-    while (matcher->find(status)) {
-        int32_t start = matcher->start(status);
-        int32_t end = matcher->end(status);
+    for (const auto& text : texts) {
+        auto ids = tokenizer.encode(text);
 
-        icu::UnicodeString matched;
+        std::cout << text << " -> [";
 
-        matched = matcher->group(status);
-
-        if (U_FAILURE(status)) {
-            std::cerr << "Group failed: "
-                      << u_errorName(status) << '\n';
-            break;
+        for (size_t i = 0; i < ids.size(); ++i) {
+            if (i > 0) std::cout << ", ";
+            std::cout << ids[i];
         }
 
-        std::string part;
-        matched.toUTF8String(part);
-
-        std::cout << "Match " << count++
-                  << " [" << start << ", " << end << "] "
-                  << "[" << part << "]"
-                  << '\n';
+        std::cout << "]\n";
+    }
+    for (const auto& token : tokenizer.get_added_tokens()) {
+        std::cout << token.content
+                << " | ID: " << token.id
+                << " | Special: " << token.special
+                << " | Normalized: " << token.normalized
+                << std::endl;
     }
 
-    if (U_FAILURE(status)) {
-        std::cerr << "Regex matching failed: "
-                  << u_errorName(status) << '\n';
+    for (const auto& text : texts) {
+        auto ids = tokenizer.encode(text);
+        auto decoded = tokenizer.decode(ids);
+
+        std::cout << "Original: " << text << std::endl;
+        std::cout << "Decoded:  " << decoded << std::endl;
+        std::cout << "Match:    " << (text == decoded) << std::endl;
+        std::cout << std::endl;
     }
 
-    delete matcher;
-    delete pattern;
+std::string chat_text =
+    "<|im_start|>user\n"
+    "你好，你是谁？<|im_end|>\n"
+    "<|im_start|>assistant\n"
+    "我是一个 AI 助手。<|im_end|>";
 
-    return U_FAILURE(status) ? 1 : 0;
+auto ids = tokenizer.encode(chat_text);
+
+// 输出 Token IDs
+std::cout << "===== Encoded IDs =====" << std::endl;
+
+for (int id : ids) {
+    std::cout << id << " ";
+}
+
+std::cout << std::endl << std::endl;
+
+// 完整 Decode
+std::cout << "===== Decoded Text =====" << std::endl;
+std::cout << tokenizer.decode(ids) << std::endl;
+
+// 跳过 Special Tokens
+std::cout << std::endl;
+std::cout << "===== Skip Special Tokens =====" << std::endl;
+std::cout << tokenizer.decode(ids, true) << std::endl;
+
+    return 0;
 }
