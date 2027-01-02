@@ -1,57 +1,82 @@
-#include <nlohmann/json.hpp>
-#include <cppinfer/common/log.hpp>
-#include <cppinfer/core/config.hpp>
-#include <cppinfer/core/tensor.hpp>
-#include <cppinfer/core/tokenizer.hpp>
-#include <cppinfer/io/safetensors_reader.hpp>
-#include<string>
-#include<iostream>
+#include "nlohmann/json.hpp"
+#include "cppinfer/common/log.hpp"
+#include "cppinfer/core/config.hpp"
+#include "cppinfer/core/tensor.hpp"
+#include "cppinfer/core/tokenizer.hpp"
+#include "cppinfer/io/safetensors_reader.hpp"
+#include <string>
+#include <iostream>
 #include <fstream>
+#include <unicode/regex.h>
+#include <unicode/unistr.h>
 using namespace std;
 using namespace cppinfer::core;
 using json = nlohmann::json;
 
 int main() {
+    UErrorCode status = U_ZERO_ERROR;
+    UParseError parse_error{};
 
-    const std::string model_dir = "./model/Qwen2.5-0.5B-Instruct";
+    const char* regex =
+        R"((?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+)";
 
-    try {
-        cppinfer::core::Tokenizer tokenizer("./model/Qwen2.5-0.5B-Instruct");
+    auto pattern = icu::RegexPattern::compile(
+        icu::UnicodeString::fromUTF8(regex),
+        0,
+        parse_error,
+        status
+    );
 
-        std::cout << "===== Tokenizer Vocabulary =====\n";
-
-        std::cout << "Vocab size: "
-                  << tokenizer.get_vocab_size() << "\n";
-
-        std::cout << "\n===== Token Lookup =====\n";
-
-        std::cout << "9707 -> "
-                  << tokenizer.id_to_token(9707) << "\n";
-
-        std::cout << "Hello -> "
-                  << tokenizer.token_to_id("Hello") << "\n";
-
-        std::cout << "\n===== Special Token =====\n";
-
-        std::cout << "<|im_end|> -> "
-                  << tokenizer.token_to_id("<|im_end|>") << "\n";
-
-            std::cout << "Merge count: "
-          << tokenizer.get_merge_count() << "\n";
-
-
-        std::string original = "Hello world!";
-
-        std::string encoded = tokenizer.byte_level_encode(original);
-        std::string decoded = tokenizer.byte_level_decode(encoded);
-
-        std::cout << "Original: " << original << std::endl;
-        std::cout << "Encoded: " << encoded << std::endl;
-        std::cout << "Decoded: " << decoded << std::endl;
-
-    } catch (const std::exception& e) {
-        std::cerr << "Error: " << e.what() << "\n";
+    if (U_FAILURE(status) || pattern == nullptr) {
+        std::cerr << "Regex compile failed: "
+                  << u_errorName(status) << '\n';
         return 1;
     }
-    return 0;
+
+    icu::UnicodeString input =
+        icu::UnicodeString::fromUTF8("Hello world! 你好，世界！");
+
+    auto matcher = pattern->matcher(input, status);
+
+    if (U_FAILURE(status) || matcher == nullptr) {
+        std::cerr << "Matcher creation failed: "
+                  << u_errorName(status) << '\n';
+        delete pattern;
+        return 1;
+    }
+
+    int count = 0;
+
+    while (matcher->find(status)) {
+        int32_t start = matcher->start(status);
+        int32_t end = matcher->end(status);
+
+        icu::UnicodeString matched;
+
+        matched = matcher->group(status);
+
+        if (U_FAILURE(status)) {
+            std::cerr << "Group failed: "
+                      << u_errorName(status) << '\n';
+            break;
+        }
+
+        std::string part;
+        matched.toUTF8String(part);
+
+        std::cout << "Match " << count++
+                  << " [" << start << ", " << end << "] "
+                  << "[" << part << "]"
+                  << '\n';
+    }
+
+    if (U_FAILURE(status)) {
+        std::cerr << "Regex matching failed: "
+                  << u_errorName(status) << '\n';
+    }
+
+    delete matcher;
+    delete pattern;
+
+    return U_FAILURE(status) ? 1 : 0;
 }

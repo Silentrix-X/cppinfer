@@ -1,2 +1,5 @@
 /build/
 /model/
+
+# Third-party dependencies
+third_party/icu/
