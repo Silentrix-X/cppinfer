@@ -1,23 +1,42 @@
 from tokenizers import Tokenizer
 
-tokenizer = Tokenizer.from_file("../model/Qwen2.5-0.5B-Instruct/tokenizer.json")
+# tokenizer = Tokenizer.from_file("../model/Qwen2.5-0.5B-Instruct/tokenizer.json")
 
-texts = [
-    "Hello world!",
-    "I love programming.",
-    "你好，世界！",
-    "Hello, 你好!",
-]
+# texts = [
+#     "Hello world!",
+#     "I love programming.",
+#     "你好，世界！",
+#     "Hello, 你好!",
+# ]
 
-for text in texts:
-    ids = tokenizer.encode(text).ids
-    decoded = tokenizer.decode(ids)
+# for text in texts:
+#     ids = tokenizer.encode(text).ids
+#     decoded = tokenizer.decode(ids)
 
-    print("=" * 50)
-    print("Text:   ", text)
-    print("IDs:    ", ids)
-    print("Decoded:", decoded)
+#     print("=" * 50)
+#     print("Text:   ", text)
+#     print("IDs:    ", ids)
+#     print("Decoded:", decoded)
+import json
 
+with open("../model/Qwen2.5-0.5B-Instruct//tokenizer.json", "r") as f:
+    tokenizer = json.load(f)
+
+merges = tokenizer["model"]["merges"]
+
+print("Merge count:", len(merges))
+
+for i, merge in enumerate(merges[:10]):
+    print(i, repr(merge))
+
+from collections import Counter
+
+counts = Counter(
+    len(merge.split(" "))
+    for merge in merges
+)
+
+print(counts)
 '''
 ==================================================
 Text:    Hello world!

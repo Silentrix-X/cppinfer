@@ -2,6 +2,7 @@
 #include <cppinfer/common/log.hpp>
 #include <cppinfer/core/config.hpp>
 #include <cppinfer/core/tensor.hpp>
+#include <cppinfer/core/tokenizer.hpp>
 #include <cppinfer/io/safetensors_reader.hpp>
 #include<string>
 #include<iostream>
@@ -14,48 +15,43 @@ int main() {
 
     const std::string model_dir = "./model/Qwen2.5-0.5B-Instruct";
 
-std::ifstream file(model_dir + "/tokenizer.json");
+    try {
+        cppinfer::core::Tokenizer tokenizer("./model/Qwen2.5-0.5B-Instruct");
 
-if (!file.is_open()) {
-    throw std::runtime_error("Failed to open tokenizer.json");
-}
+        std::cout << "===== Tokenizer Vocabulary =====\n";
 
-nlohmann::json tokenizer;
-file >> tokenizer;
-std::cout << "\n===== Tokenizer Model =====\n";
+        std::cout << "Vocab size: "
+                  << tokenizer.get_vocab_size() << "\n";
 
-const auto& model = tokenizer["model"];
+        std::cout << "\n===== Token Lookup =====\n";
 
-for (auto it = model.begin(); it != model.end(); ++it) {
-    std::cout << it.key() << ": ";
+        std::cout << "9707 -> "
+                  << tokenizer.id_to_token(9707) << "\n";
 
-    if (it.value().is_object()) {
-        std::cout << "object\n";
-    } else if (it.value().is_array()) {
-        std::cout << "array, size = " << it.value().size() << "\n";
-    } else {
-        std::cout << it.value().dump() << "\n";
+        std::cout << "Hello -> "
+                  << tokenizer.token_to_id("Hello") << "\n";
+
+        std::cout << "\n===== Special Token =====\n";
+
+        std::cout << "<|im_end|> -> "
+                  << tokenizer.token_to_id("<|im_end|>") << "\n";
+
+            std::cout << "Merge count: "
+          << tokenizer.get_merge_count() << "\n";
+
+
+        std::string original = "Hello world!";
+
+        std::string encoded = tokenizer.byte_level_encode(original);
+        std::string decoded = tokenizer.byte_level_decode(encoded);
+
+        std::cout << "Original: " << original << std::endl;
+        std::cout << "Encoded: " << encoded << std::endl;
+        std::cout << "Decoded: " << decoded << std::endl;
+
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << "\n";
+        return 1;
     }
-}
-nlohmann::json tokenizer_config;
-std::ifstream config_file(model_dir + "/tokenizer_config.json");
-config_file >> tokenizer_config;
-
-std::cout << "===== Special Tokens =====\n";
-
-for (const auto& key : {
-    "bos_token",
-    "eos_token",
-    "unk_token",
-    "pad_token",
-    "add_bos_token",
-    "add_eos_token"
-}) {
-    if (tokenizer_config.contains(key)) {
-        std::cout << key << ": "
-                  << tokenizer_config[key].dump()
-                  << '\n';
-    }
-}
     return 0;
 }

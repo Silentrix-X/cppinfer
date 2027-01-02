@@ -16,6 +16,7 @@ include_directories(
 set(CPPINFER_LIB_SOURCES
     src/core/tensor.cpp
     src/core/config.cpp
+    src/core/tokenizer.cpp  # 新增
     src/io/safetensors_reader.cpp
 )
 
