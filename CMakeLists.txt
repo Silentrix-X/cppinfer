@@ -12,15 +12,46 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party
 )
 
-# 可执行文件
-file(GLOB_RECURSE CPPINFER_SOURCES CONFIGURE_DEPENDS
-    src/*.cpp
+# 库源码（不含入口 main.cpp）
+set(CPPINFER_LIB_SOURCES
+    src/core/tensor.cpp
+    src/core/config.cpp
+    src/io/safetensors_reader.cpp
 )
-add_executable(cppinfer ${CPPINFER_SOURCES})
 
-# 打开常用警告
+# 静态库
+add_library(cppinfer_lib STATIC ${CPPINFER_LIB_SOURCES})
+target_compile_options(cppinfer_lib PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+# 可执行文件
+add_executable(cppinfer src/main.cpp)
+target_link_libraries(cppinfer PRIVATE cppinfer_lib)
 target_compile_options(cppinfer PRIVATE
     -Wall
     -Wextra
     -Wpedantic
 )
+
+# 测试
+enable_testing()
+
+add_executable(cppinfer_tests
+    tests/test_main.cpp
+    tests/test_tensor.cpp
+    tests/test_config.cpp
+    tests/test_safetensors.cpp
+    tests/test_log.cpp
+)
+
+target_link_libraries(cppinfer_tests PRIVATE cppinfer_lib)
+target_compile_options(cppinfer_tests PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME cppinfer_tests COMMAND cppinfer_tests)
